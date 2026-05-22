@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Developer Workflow & CI/CD Pipeline</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 40px 24px;
+    line-height: 1.6;
+  }
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    margin-bottom: 8px;
+    color: #f8fafc;
+  }
+  .subtitle {
+    text-align: center;
+    color: #94a3b8;
+    margin-bottom: 48px;
+    font-size: 15px;
+  }
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 24px;
+    color: #f8fafc;
+    padding-left: 12px;
+    border-left: 3px solid #6366f1;
+  }
+
+  /* === PIPELINE === */
+  .pipeline {
+    max-width: 1100px;
+    margin: 0 auto 64px;
+  }
+  .pipeline-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    position: relative;
+  }
+  .stage {
+    flex: 1;
+    position: relative;
+    padding: 0 4px;
+  }
+  .stage-card {
+    border-radius: 12px;
+    padding: 20px 16px;
+    height: 100%;
+    border: 1px solid;
+    position: relative;
+  }
+  .stage-number {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 6px;
+    opacity: 0.7;
+  }
+  .stage-name {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .stage-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    opacity: 0.85;
+  }
+  .stage-tools {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .tool-tag {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+
+  /* Stage colors */
+  .stage-code .stage-card {
+    background: linear-gradient(135deg, #1e1b4b, #312e81);
+    border-color: #4f46e5;
+  }
+  .stage-code .tool-tag { background: #4f46e520; color: #a5b4fc; border: 1px solid #4f46e540; }
+
+  .stage-commit .stage-card {
+    background: linear-gradient(135deg, #172554, #1e3a5f);
+    border-color: #2563eb;
+  }
+  .stage-commit .tool-tag { background: #2563eb20; color: #93c5fd; border: 1px solid #2563eb40; }
+
+  .stage-build .stage-card {
+    background: linear-gradient(135deg, #0c4a6e, #155e75);
+    border-color: #0891b2;
+  }
+  .stage-build .tool-tag { background: #0891b220; color: #67e8f9; border: 1px solid #0891b240; }
+
+  .stage-test .stage-card {
+    background: linear-gradient(135deg, #064e3b, #065f46);
+    border-color: #059669;
+  }
+  .stage-test .tool-tag { background: #05966920; color: #6ee7b7; border: 1px solid #05966940; }
+
+  .stage-deploy .stage-card {
+    background: linear-gradient(135deg, #713f12, #854d0e);
+    border-color: #ca8a04;
+  }
+  .stage-deploy .tool-tag { background: #ca8a0420; color: #fde68a; border: 1px solid #ca8a0440; }
+
+  .stage-monitor .stage-card {
+    background: linear-gradient(135deg, #581c87, #6b21a8);
+    border-color: #a855f7;
+  }
+  .stage-monitor .tool-tag { background: #a855f720; color: #d8b4fe; border: 1px solid #a855f740; }
+
+  /* Arrows between stages */
+  .arrow-connector {
+    position: absolute;
+    right: -14px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
+    color: #475569;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  /* === LOOP LABELS === */
+  .loop-section {
+    max-width: 1100px;
+    margin: 0 auto 20px;
+    display: flex;
+    gap: 0;
+  }
+  .loop-label {
+    padding: 10px 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border-radius: 8px;
+    margin: 0 4px;
+  }
+  .inner-loop-label {
+    flex: 2;
+    background: #4f46e515;
+    color: #818cf8;
+    border: 1px dashed #4f46e540;
+  }
+  .outer-loop-label {
+    flex: 4;
+    background: #05966915;
+    color: #34d399;
+    border: 1px dashed #05966940;
+  }
+
+  /* === FABRICS === */
+  .fabrics-section {
+    max-width: 1100px;
+    margin: 0 auto 64px;
+  }
+  .fabrics-row {
+    display: flex;
+    gap: 16px;
+  }
+  .fabric-card {
+    flex: 1;
+    border-radius: 12px;
+    padding: 24px 20px;
+    border: 1px solid;
+  }
+  .fabric-name {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .fabric-layer {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    opacity: 0.7;
+  }
+  .fabric-desc {
+    font-size: 13px;
+    opacity: 0.85;
+    line-height: 1.5;
+  }
+  .fabric-items {
+    margin-top: 12px;
+    list-style: none;
+    font-size: 13px;
+  }
+  .fabric-items li {
+    padding: 3px 0;
+    opacity: 0.8;
+  }
+  .fabric-items li::before {
+    content: "→ ";
+    opacity: 0.5;
+  }
+
+  .fabric-ux {
+    background: linear-gradient(135deg, #4a1d6a, #5b2d7e);
+    border-color: #a855f7;
+  }
+  .fabric-services {
+    background: linear-gradient(135deg, #1e3a5f, #1e4976);
+    border-color: #3b82f6;
+  }
+  .fabric-data {
+    background: linear-gradient(135deg, #064e3b, #065f46);
+    border-color: #10b981;
+  }
+
+  /* === DETAIL SECTION === */
+  .detail-section {
+    max-width: 1100px;
+    margin: 0 auto 64px;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .detail-card {
+    border-radius: 12px;
+    padding: 24px 20px;
+    background: #1e293b;
+    border: 1px solid #334155;
+  }
+  .detail-card h3 {
+    font-size: 16px;
+    margin-bottom: 4px;
+    color: #f8fafc;
+  }
+  .detail-card .role {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 12px;
+  }
+  .detail-card ul {
+    list-style: none;
+    font-size: 13px;
+  }
+  .detail-card li {
+    padding: 4px 0;
+    color: #cbd5e1;
+  }
+  .detail-card li::before {
+    content: "• ";
+    color: #6366f1;
+  }
+
+  /* === CI/CD EXPANDED === */
+  .cicd-detail {
+    max-width: 1100px;
+    margin: 0 auto 64px;
+  }
+  .cicd-steps {
+    position: relative;
+    padding-left: 36px;
+  }
+  .cicd-steps::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, #4f46e5, #0891b2, #059669, #ca8a04, #a855f7);
+  }
+  .cicd-step {
+    position: relative;
+    margin-bottom: 28px;
+    padding: 20px;
+    background: #1e293b;
+    border-radius: 12px;
+    border: 1px solid #334155;
+  }
+  .cicd-step::before {
+    content: '';
+    position: absolute;
+    left: -30px;
+    top: 24px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid;
+  }
+  .cicd-step:nth-child(1)::before { border-color: #6366f1; background: #4f46e5; }
+  .cicd-step:nth-child(2)::before { border-color: #3b82f6; background: #2563eb; }
+  .cicd-step:nth-child(3)::before { border-color: #06b6d4; background: #0891b2; }
+  .cicd-step:nth-child(4)::before { border-color: #10b981; background: #059669; }
+  .cicd-step:nth-child(5)::before { border-color: #f59e0b; background: #d97706; }
+  .cicd-step:nth-child(6)::before { border-color: #8b5cf6; background: #7c3aed; }
+  .cicd-step:nth-child(7)::before { border-color: #ec4899; background: #db2777; }
+  .cicd-step:nth-child(8)::before { border-color: #ef4444; background: #dc2626; }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .step-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  .badge-ide { background: #4f46e530; color: #a5b4fc; }
+  .badge-github { background: #2563eb30; color: #93c5fd; }
+  .badge-ci { background: #0891b230; color: #67e8f9; }
+  .badge-cd { background: #ca8a0430; color: #fde68a; }
+  .badge-ops { background: #a855f730; color: #d8b4fe; }
+
+  .step-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  .step-body {
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.6;
+  }
+  .step-body strong {
+    color: #e2e8f0;
+  }
+
+  .legend {
+    max-width: 1100px;
+    margin: 0 auto 40px;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    background: #1e293b;
+    border-radius: 10px;
+    border: 1px solid #334155;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #94a3b8;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  @media (max-width: 768px) {
+    .pipeline-row, .fabrics-row { flex-direction: column; }
+    .loop-section { flex-direction: column; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .arrow-connector { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Software Production at Intuit</h1>
+<p class="subtitle">The developer workflow — from idea to production — and the platform layers underneath</p>
+
+<!-- LOOP LABELS -->
+<div class="loop-section">
+  <div class="loop-label inner-loop-label">← Inner Loop (local, fast, personal) →</div>
+  <div class="loop-label outer-loop-label">← Outer Loop (shared, automated, CI/CD) →</div>
+</div>
+
+<!-- PIPELINE OVERVIEW -->
+<div class="pipeline">
+  <div class="section-title">The Pipeline: Code to Production</div>
+  <div class="pipeline-row">
+
+    <div class="stage stage-code">
+      <div class="stage-card">
+        <div class="stage-number">Step 1</div>
+        <div class="stage-name">Write Code</div>
+        <div class="stage-desc">Developer writes code locally in their IDE, runs it, debugs it</div>
+        <div class="stage-tools">
+          <span class="tool-tag">VS Code</span>
+          <span class="tool-tag">IntelliJ</span>
+          <span class="tool-tag">Terminal</span>
+        </div>
+      </div>
+      <div class="arrow-connector">›</div>
+    </div>
+
+    <div class="stage stage-commit">
+      <div class="stage-card">
+        <div class="stage-number">Step 2</div>
+        <div class="stage-name">Commit & Push</div>
+        <div class="stage-desc">Save changes to Git, push to GitHub, open a Pull Request for review</div>
+        <div class="stage-tools">
+          <span class="tool-tag">Git</span>
+          <span class="tool-tag">GitHub</span>
+        </div>
+      </div>
+      <div class="arrow-connector">›</div>
+    </div>
+
+    <div class="stage stage-build">
+      <div class="stage-card">
+        <div class="stage-number">Step 3</div>
+        <div class="stage-name">Build</div>
+        <div class="stage-desc">Code is compiled and packaged into a deployable artifact automatically</div>
+        <div class="stage-tools">
+          <span class="tool-tag">CI Server</span>
+          <span class="tool-tag">Docker</span>
+        </div>
+      </div>
+      <div class="arrow-connector">›</div>
+    </div>
+
+    <div class="stage stage-test">
+      <div class="stage-card">
+        <div class="stage-number">Step 4</div>
+        <div class="stage-name">Test</div>
+        <div class="stage-desc">Automated tests verify correctness, security scans check for vulnerabilities</div>
+        <div class="stage-tools">
+          <span class="tool-tag">Unit Tests</span>
+          <span class="tool-tag">Security</span>
+        </div>
+      </div>
+      <div class="arrow-connector">›</div>
+    </div>
+
+    <div class="stage stage-deploy">
+      <div class="stage-card">
+        <div class="stage-number">Step 5</div>
+        <div class="stage-name">Deploy</div>
+        <div class="stage-desc">Artifact is pushed to staging, then production servers after approval</div>
+        <div class="stage-tools">
+          <span class="tool-tag">Kubernetes</span>
+          <span class="tool-tag">Cloud</span>
+        </div>
+      </div>
+      <div class="arrow-connector">›</div>
+    </div>
+
+    <div class="stage stage-monitor">
+      <div class="stage-card">
+        <div class="stage-number">Step 6</div>
+        <div class="stage-name">Monitor</div>
+        <div class="stage-desc">Watch for errors, performance issues, and user behavior in real time</div>
+        <div class="stage-tools">
+          <span class="tool-tag">Dashboards</span>
+          <span class="tool-tag">Alerts</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FABRICS -->
+<div class="fabrics-section">
+  <div class="section-title">Platform Fabrics (the layers underneath)</div>
+  <div class="fabrics-row">
+    <div class="fabric-card fabric-ux">
+      <div class="fabric-name">UX Fabric</div>
+      <div class="fabric-layer">Front-End Layer</div>
+      <div class="fabric-desc">Everything developers need to build consistent, accessible user interfaces across all Intuit products.</div>
+      <ul class="fabric-items">
+        <li>Shared UI component library</li>
+        <li>Design system & tokens</li>
+        <li>Page templates & layouts</li>
+        <li>Accessibility standards</li>
+      </ul>
+    </div>
+    <div class="fabric-card fabric-services">
+      <div class="fabric-name">Services Fabric</div>
+      <div class="fabric-layer">Back-End Layer</div>
+      <div class="fabric-desc">Standardized infrastructure for creating, running, and managing backend microservices.</div>
+      <ul class="fabric-items">
+        <li>Service templates (starter kits)</li>
+        <li>API gateway & routing</li>
+        <li>Auth, logging, monitoring built-in</li>
+        <li>Deployment automation</li>
+      </ul>
+    </div>
+    <div class="fabric-card fabric-data">
+      <div class="fabric-name">Data Fabric</div>
+      <div class="fabric-layer">Data Layer</div>
+      <div class="fabric-desc">Standardized tools for accessing, processing, and governing data securely across the org.</div>
+      <ul class="fabric-items">
+        <li>Data pipelines & ETL</li>
+        <li>Data catalog (what data exists)</li>
+        <li>Access controls & compliance</li>
+        <li>Analytics & reporting tools</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- CI/CD DETAILED WALKTHROUGH -->
+<div class="cicd-detail">
+  <div class="section-title">CI/CD Pipeline — Step-by-Step Walkthrough</div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#6366f1"></div> IDE (local)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div> GitHub</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#06b6d4"></div> CI (Continuous Integration)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> CD (Continuous Deployment)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6"></div> Operations</div>
+  </div>
+
+  <div class="cicd-steps">
+
+    <div class="cicd-step">
+      <div class="step-header">
+        <span class="step-badge badge-ide">IDE</span>
+        <span class="step-title">1. Developer writes code locally</span>
+      </div>
+      <div class="step-body">
+        In their <strong>IDE</strong> (VS Code, IntelliJ, Cursor, etc.), the developer writes code, runs it locally, and tests it on their own machine. They use <strong>fabric templates</strong> to scaffold new services or UI components. This is the <strong>inner loop</strong> — fast iterations, many times per day.
+      </div>
+    </div>
+
+    <div class="cicd-step">
+      <div class="step-header">
+        <span class="step-badge badge-github">GitHub</span>
+        <span class="step-title">2. Commit & push to GitHub</span>
+      </div>
+      <div class="step-body">
+        When the code is ready, the developer <strong>commits</strong> (saves a snapshot) and <strong>pushes</strong> (uploads) it to <strong>GitHub</strong> — a cloud-hosted platform that stores the team's shared codebase. They create a <strong>Pull Request (PR)</strong>: a proposal that says "here are my changes, please review them."
+      </div>
+    </div>
+
+    <div class="cicd-step">
+      <div class="step-header">
+        <span class="step-badge badge-github">GitHub</span>
+        <span class="step-title">3. Code review</span>
+      </div>
+      <div class="step-body">
+        Other engineers on the team review the PR on GitHub. They read the code changes, leave comments, request improvements, and eventually <strong>approve</strong> the PR. This is a quality gate — human eyes catch things automation can't.
+      </div>
+    </div>
+
+    <div class="cicd-step">
+      <div class="step-header">
+        <span class="step-badge badge-ci">CI — Automated</span>
+        <span class="step-title">4. Build & compile</span>
+      </div>
+      <div class="step-body">
+        When the PR is opened (or merged), the <strong>CI server</strong> automatically kicks in. It pulls the code, installs dependencies, and <strong>builds</strong> it — compiling the source code into a runnable <strong>artifact</strong> (often a <strong>Docker container</strong>, which is like a self-contained box with everything needed to run the code). If the build fails, the developer is notified immediately.
+      </div>
+    </div>
+
+    <div class="cicd-step">
+      <div class="step-header">
+        <span class="step-badge badge-ci">CI — Automated</span>
+        <span class="step-title">5. Automated testing & security scans</span>
+      </div>
+      <div class="step-body">
+        Still automated: the CI server runs <strong>unit tests</strong> (does each piece work?), <strong>integration tests</strong> (do pieces work together?), <strong>linting</strong> (does the code follow standards?), and <strong>security scans</strong> (any vulnerabilities?). At Intuit, security scans are critical — the code handles financial data. If any check fails, the PR is blocked until the developer fixes it.
+      </div>
+    </div>
+
+    <div class="cicd-step">
+      <div class="step-header">
+        <span class="step-badge badge-cd">CD — Automated</span>
+        <span class="step-title">6. Deploy to staging</span>
+      </div>
+      <div class="step-body">
+        Once all tests pass and the PR is merged, the CD pipeline deploys the artifact to a <strong>staging environment</strong> — a replica of production where the team can test the change in a realistic setting without affecting real users. Some teams do <strong>canary releases</strong>: rolling out to a small % of users first.
+      </div>
+    </div>
+
+    <div class="cicd-step">
+      <div class="step-header">
+        <span class="step-badge badge-cd">CD — Automated</span>
+        <span class="step-title">7. Deploy to production</span>
+      </div>
+      <div class="step-body">
+        After staging validation (sometimes manual approval, sometimes automatic), the code is deployed to <strong>production</strong> — the live servers that real users interact with. At Intuit's scale, this might mean deploying to hundreds of servers across multiple regions simultaneously.
+      </div>
+    </div>
+
+    <div class="cicd-step">
+      <div class="step-header">
+        <span class="step-badge badge-ops">Operations</span>
+        <span class="step-title">8. Monitor & observe</span>
+      </div>
+      <div class="step-body">
+        After deployment, the team monitors <strong>dashboards</strong> for error rates, response times, and user impact. <strong>Alerts</strong> fire if something breaks. If a problem is detected, the team can <strong>roll back</strong> (revert to the previous version) quickly. Insights from monitoring feed back into the next cycle of planning and coding.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- WHERE TOOLS FIT -->
+<div class="detail-section">
+  <div class="section-title">Where Key Tools Fit</div>
+  <div class="detail-grid">
+    <div class="detail-card">
+      <h3>IDE (VS Code, IntelliJ, Cursor)</h3>
+      <div class="role">Steps 1 — The developer's workspace</div>
+      <ul>
+        <li>Where developers write, run, and debug code</li>
+        <li>Plugins connect to GitHub, linters, AI assistants</li>
+        <li>Extensions from fabric templates scaffold new projects</li>
+        <li>Terminal inside IDE runs builds & tests locally</li>
+      </ul>
+    </div>
+    <div class="detail-card">
+      <h3>GitHub</h3>
+      <div class="role">Steps 2–5 — The collaboration hub</div>
+      <ul>
+        <li>Stores the shared codebase (source of truth)</li>
+        <li>Pull Requests enable code review</li>
+        <li>GitHub Actions or webhooks trigger CI/CD pipelines</li>
+        <li>Tracks issues, branches, and release history</li>
+      </ul>
+    </div>
+    <div class="detail-card">
+      <h3>Developer Hub / Portal</h3>
+      <div class="role">All steps — The internal front door</div>
+      <ul>
+        <li>Service catalog: find existing services & APIs</li>
+        <li>Create new services from fabric templates</li>
+        <li>View CI/CD pipeline status & deployment history</li>
+        <li>Access documentation, onboarding guides, standards</li>
+      </ul>
+    </div>
+    <div class="detail-card">
+      <h3>Fabrics (UX, Services, Data)</h3>
+      <div class="role">Underlying platform layers</div>
+      <ul>
+        <li>Provide building blocks developers assemble</li>
+        <li>Enforce standards automatically (security, compliance)</li>
+        <li>Reduce "reinventing the wheel" across teams</li>
+        <li>Accessed through the Developer Hub and IDE</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

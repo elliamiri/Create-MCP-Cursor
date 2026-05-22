@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Using Git Inside Cursor — Visual Guide</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 40px 24px 80px;
+    line-height: 1.7;
+  }
+  h1 { text-align: center; font-size: 28px; margin-bottom: 8px; color: #f8fafc; }
+  .subtitle { text-align: center; color: #94a3b8; margin-bottom: 48px; font-size: 15px; }
+  .section-title {
+    font-size: 22px; font-weight: 700; margin: 56px 0 12px; color: #f8fafc;
+    padding-left: 14px; border-left: 3px solid #6366f1;
+  }
+  .section-desc { color: #94a3b8; font-size: 14px; margin-bottom: 28px; padding-left: 14px; }
+
+  /* IDE mockup */
+  .ide {
+    max-width: 960px; margin: 0 auto 48px; border-radius: 12px; overflow: hidden;
+    border: 1px solid #334155; background: #1e293b; box-shadow: 0 8px 32px #0008;
+  }
+  .ide-titlebar {
+    background: #0f172a; padding: 10px 16px; display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid #334155;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot-red { background: #ef4444; }
+  .dot-yellow { background: #f59e0b; }
+  .dot-green { background: #22c55e; }
+  .ide-title { margin-left: 12px; font-size: 13px; color: #64748b; }
+
+  .ide-body { display: flex; min-height: 360px; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 48px; background: #0f172a; border-right: 1px solid #1e293b;
+    display: flex; flex-direction: column; align-items: center; padding-top: 12px; gap: 4px;
+  }
+  .sidebar-icon {
+    width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center;
+    justify-content: center; font-size: 18px; color: #64748b; cursor: default;
+    position: relative;
+  }
+  .sidebar-icon.active { color: #f8fafc; border-left: 2px solid #6366f1; }
+  .sidebar-icon .badge {
+    position: absolute; top: 2px; right: 2px; background: #3b82f6; color: #fff;
+    font-size: 9px; font-weight: 700; width: 16px; height: 16px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* File explorer panel */
+  .explorer {
+    width: 220px; background: #111827; border-right: 1px solid #1e293b; padding: 12px 0;
+    font-size: 13px;
+  }
+  .explorer-header {
+    padding: 4px 16px 8px; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 1.5px; color: #64748b; font-weight: 700;
+  }
+  .file-item {
+    padding: 4px 16px 4px 28px; color: #94a3b8; display: flex; align-items: center; gap: 8px;
+  }
+  .file-item.modified { color: #fbbf24; }
+  .file-item.added { color: #34d399; }
+  .file-item.active { background: #1e293b; color: #f8fafc; }
+  .file-icon { font-size: 14px; }
+  .file-badge { margin-left: auto; font-size: 11px; font-weight: 700; }
+  .file-badge.m { color: #fbbf24; }
+  .file-badge.u { color: #34d399; }
+
+  /* Editor area */
+  .editor { flex: 1; padding: 0; display: flex; flex-direction: column; }
+  .tab-bar {
+    display: flex; background: #0f172a; border-bottom: 1px solid #1e293b;
+  }
+  .tab {
+    padding: 8px 16px; font-size: 13px; color: #64748b; border-right: 1px solid #1e293b;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .tab.active { background: #1e293b; color: #f8fafc; border-top: 2px solid #6366f1; }
+  .tab .dot-indicator { width: 8px; height: 8px; border-radius: 50%; }
+
+  .code-area { flex: 1; padding: 16px; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 13px; line-height: 1.8; overflow: auto; }
+  .line { display: flex; }
+  .line-no { width: 36px; text-align: right; color: #475569; margin-right: 16px; user-select: none; }
+  .line-content { flex: 1; }
+  .gutter-mark {
+    width: 3px; margin-right: 8px; border-radius: 2px; flex-shrink: 0;
+  }
+  .gutter-green { background: #22c55e; }
+  .gutter-blue { background: #3b82f6; }
+  .gutter-red { background: #ef4444; }
+  .line.added-line { background: #22c55e10; }
+  .line.modified-line { background: #3b82f610; }
+  .line.deleted-line { background: #ef444410; }
+
+  /* Source control panel */
+  .sc-panel {
+    width: 280px; background: #111827; border-right: 1px solid #1e293b; padding: 12px 0;
+    font-size: 13px;
+  }
+  .sc-header {
+    padding: 4px 16px 12px; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 1.5px; color: #64748b; font-weight: 700;
+  }
+  .sc-section { margin-bottom: 16px; }
+  .sc-section-title {
+    padding: 4px 16px; font-size: 12px; color: #94a3b8; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sc-count {
+    background: #334155; color: #94a3b8; font-size: 10px; padding: 1px 6px;
+    border-radius: 10px;
+  }
+  .sc-file {
+    padding: 4px 16px 4px 28px; color: #cbd5e1; display: flex; align-items: center; gap: 8px;
+  }
+  .sc-actions { display: flex; gap: 4px; margin-left: auto; }
+  .sc-btn {
+    width: 20px; height: 20px; border-radius: 4px; border: none; background: transparent;
+    color: #64748b; font-size: 14px; cursor: default; display: flex; align-items: center; justify-content: center;
+  }
+  .commit-box {
+    margin: 8px 16px; padding: 10px 12px; background: #1e293b; border: 1px solid #334155;
+    border-radius: 8px; color: #94a3b8; font-size: 12px; font-style: italic;
+  }
+  .commit-btn {
+    margin: 8px 16px; padding: 8px; background: #4f46e5; color: #fff; border: none;
+    border-radius: 8px; font-size: 13px; font-weight: 600; text-align: center; cursor: default;
+    width: calc(100% - 32px);
+  }
+
+  /* Status bar */
+  .status-bar {
+    background: #4f46e5; padding: 4px 16px; display: flex; align-items: center;
+    justify-content: space-between; font-size: 12px; color: #e0e7ff;
+  }
+  .status-left, .status-right { display: flex; align-items: center; gap: 16px; }
+  .branch-name { display: flex; align-items: center; gap: 4px; }
+  .sync-icon { font-size: 14px; }
+
+  /* Step cards */
+  .step-container { max-width: 960px; margin: 0 auto; }
+  .step {
+    margin-bottom: 40px; padding: 24px; background: #1e293b; border-radius: 12px;
+    border: 1px solid #334155;
+  }
+  .step-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .step-num {
+    width: 32px; height: 32px; background: #4f46e5; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0;
+  }
+  .step h3 { font-size: 17px; color: #f8fafc; }
+  .step p { font-size: 14px; color: #cbd5e1; margin-bottom: 8px; }
+  .step .where {
+    font-size: 12px; color: #818cf8; background: #4f46e520; padding: 4px 10px;
+    border-radius: 6px; display: inline-block; margin-bottom: 12px;
+  }
+  .step ul { list-style: none; font-size: 14px; }
+  .step li { padding: 4px 0; color: #cbd5e1; }
+  .step li::before { content: "→ "; color: #6366f1; }
+
+  .key-label { font-size: 11px; background: #334155; color: #94a3b8; padding: 2px 8px; border-radius: 4px; font-family: monospace; }
+  .callout {
+    margin-top: 12px; padding: 12px 16px; background: #0f172a; border-left: 3px solid #6366f1;
+    border-radius: 0 8px 8px 0; font-size: 13px; color: #94a3b8;
+  }
+
+  /* Keyboard shortcuts table */
+  .shortcut-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 960px; margin: 0 auto;
+  }
+  .shortcut-card {
+    padding: 16px; background: #1e293b; border-radius: 10px; border: 1px solid #334155;
+  }
+  .shortcut-card h4 { font-size: 14px; color: #f8fafc; margin-bottom: 8px; }
+  .shortcut-row {
+    display: flex; justify-content: space-between; align-items: center; padding: 4px 0;
+    font-size: 13px;
+  }
+  .shortcut-row span:first-child { color: #94a3b8; }
+  .kbd {
+    background: #334155; color: #e2e8f0; padding: 2px 8px; border-radius: 4px;
+    font-family: monospace; font-size: 12px; border: 1px solid #475569;
+  }
+
+  @media (max-width: 768px) {
+    .ide-body { flex-direction: column; }
+    .sidebar { flex-direction: row; width: 100%; padding: 8px; }
+    .explorer, .sc-panel { width: 100%; }
+    .shortcut-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Git Inside Cursor — Visual Guide</h1>
+<p class="subtitle">A step-by-step walkthrough of how developers use Git without ever leaving the editor</p>
+
+<!-- ============================================ -->
+<!-- SECTION 1: THE CURSOR INTERFACE OVERVIEW -->
+<!-- ============================================ -->
+<div class="section-title">The Cursor Interface: Where Things Live</div>
+<div class="section-desc">Before diving into Git, let's orient you in Cursor's layout. Here's what the editor looks like with a project open.</div>
+
+<div class="ide">
+  <div class="ide-titlebar">
+    <div class="dot dot-red"></div><div class="dot dot-yellow"></div><div class="dot dot-green"></div>
+    <span class="ide-title">server.py — Create MCP — Cursor</span>
+  </div>
+  <div class="ide-body">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-icon" title="Explorer (files)">📄</div>
+      <div class="sidebar-icon" title="Search">🔍</div>
+      <div class="sidebar-icon" title="Source Control (Git)">
+        🔀
+        <span class="badge">2</span>
+      </div>
+      <div class="sidebar-icon" title="Extensions">🧩</div>
+      <div class="sidebar-icon" title="AI Chat">💬</div>
+    </div>
+    <!-- File Explorer -->
+    <div class="explorer">
+      <div class="explorer-header">Explorer</div>
+      <div class="file-item" style="padding-left:16px; color:#64748b;">▾ CREATE MCP</div>
+      <div class="file-item active">
+        <span class="file-icon">🐍</span> server.py
+        <span class="file-badge m">M</span>
+      </div>
+      <div class="file-item added">
+        <span class="file-icon">📄</span> requirements.txt
+        <span class="file-badge u">U</span>
+      </div>
+      <div class="file-item">
+        <span class="file-icon">📜</span> run_server.sh
+      </div>
+      <div class="file-item" style="color:#475569;">
+        <span class="file-icon">📁</span> venv
+      </div>
+    </div>
+    <!-- Editor -->
+    <div class="editor">
+      <div class="tab-bar">
+        <div class="tab active">
+          <div class="dot-indicator" style="background:#fbbf24;"></div>
+          server.py
+        </div>
+      </div>
+      <div class="code-area">
+        <div class="line"><span class="line-no">1</span><div class="gutter-mark"></div><span class="line-content" style="color:#c084fc;">from</span>&nbsp;<span style="color:#93c5fd;">datetime</span>&nbsp;<span style="color:#c084fc;">import</span>&nbsp;<span style="color:#93c5fd;">datetime</span></div>
+        <div class="line"><span class="line-no">2</span><div class="gutter-mark"></div><span class="line-content" style="color:#c084fc;">from</span>&nbsp;<span style="color:#93c5fd;">mcp.server.fastmcp</span>&nbsp;<span style="color:#c084fc;">import</span>&nbsp;<span style="color:#93c5fd;">FastMCP</span></div>
+        <div class="line"><span class="line-no">3</span><div class="gutter-mark"></div><span class="line-content"></span></div>
+        <div class="line"><span class="line-no">4</span><div class="gutter-mark"></div><span class="line-content"></span></div>
+        <div class="line"><span class="line-no">5</span><div class="gutter-mark"></div><span class="line-content" style="color:#94a3b8;">mcp = FastMCP(name=</span><span style="color:#86efac;">"Calendar MCP"</span><span style="color:#94a3b8;">)</span></div>
+        <div class="line"><span class="line-no">6</span><div class="gutter-mark"></div><span class="line-content"></span></div>
+        <div class="line added-line"><span class="line-no">7</span><div class="gutter-mark gutter-green"></div><span class="line-content" style="color:#fbbf24;">@mcp.tool()</span></div>
+        <div class="line added-line"><span class="line-no">8</span><div class="gutter-mark gutter-green"></div><span class="line-content" style="color:#c084fc;">def</span>&nbsp;<span style="color:#93c5fd;">get_tomorrow</span><span style="color:#94a3b8;">() -> str:</span></div>
+        <div class="line added-line"><span class="line-no">9</span><div class="gutter-mark gutter-green"></div><span class="line-content" style="color:#94a3b8;">&nbsp;&nbsp;&nbsp;&nbsp;</span><span style="color:#86efac;">"""Returns tomorrow's date"""</span></div>
+        <div class="line added-line"><span class="line-no">10</span><div class="gutter-mark gutter-green"></div><span class="line-content" style="color:#94a3b8;">&nbsp;&nbsp;&nbsp;&nbsp;...</span></div>
+        <div class="line"><span class="line-no">11</span><div class="gutter-mark"></div><span class="line-content"></span></div>
+        <div class="line"><span class="line-no">12</span><div class="gutter-mark"></div><span class="line-content" style="color:#c084fc;">if</span>&nbsp;<span style="color:#94a3b8;">__name__ ==</span>&nbsp;<span style="color:#86efac;">"__main__"</span><span style="color:#94a3b8;">:</span></div>
+        <div class="line"><span class="line-no">13</span><div class="gutter-mark"></div><span class="line-content" style="color:#94a3b8;">&nbsp;&nbsp;&nbsp;&nbsp;mcp.run(transport=</span><span style="color:#86efac;">"stdio"</span><span style="color:#94a3b8;">)</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="status-bar">
+    <div class="status-left">
+      <span class="branch-name">🔀 main</span>
+      <span class="sync-icon">↑0 ↓0</span>
+    </div>
+    <div class="status-right">
+      <span>Python 3.12</span>
+      <span>UTF-8</span>
+      <span>Ln 10, Col 8</span>
+    </div>
+  </div>
+</div>
+
+<!-- Annotation -->
+<div class="step-container">
+  <div class="step">
+    <div class="step-header"><div class="step-num">📍</div><h3>Key Areas to Notice</h3></div>
+    <ul>
+      <li><strong>Activity Bar (left icons)</strong> — The vertical strip of icons. The 🔀 icon opens Git (Source Control). The badge "2" means 2 files have changes.</li>
+      <li><strong>File Explorer</strong> — Shows your project files. Notice the colored letters next to file names: <span style="color:#fbbf24;font-weight:700;">M</span> = Modified (file existed, you changed it), <span style="color:#34d399;font-weight:700;">U</span> = Untracked (brand new file Git hasn't seen before)</li>
+      <li><strong>Gutter marks</strong> — The green bars in the left margin of the editor (lines 7–10) show exactly which lines you added. Green = added, blue = modified, red = deleted</li>
+      <li><strong>Status bar (bottom)</strong> — Shows your current <strong>branch</strong> (main), sync status (↑0 ↓0 means nothing to push or pull), and cursor position</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- SECTION 2: THE GIT WORKFLOW IN 5 STEPS -->
+<!-- ============================================ -->
+<div class="section-title">The Git Workflow: 5 Steps Inside Cursor</div>
+<div class="section-desc">Here's the typical flow a developer follows every time they make a change. All of this happens without leaving Cursor.</div>
+
+<div class="step-container">
+
+  <!-- Step 1 -->
+  <div class="step">
+    <div class="step-header"><div class="step-num">1</div><h3>Write your code</h3></div>
+    <div class="where">Where: Editor area (center of Cursor)</div>
+    <p>You edit files normally. As you type, Cursor tracks your changes in real time:</p>
+    <ul>
+      <li><strong>Green gutter bar</strong> appears next to new lines you've added</li>
+      <li><strong>Blue gutter bar</strong> appears next to existing lines you've changed</li>
+      <li><strong>Red triangle</strong> appears where you've deleted lines</li>
+      <li>The file name in the Explorer gets an <span style="color:#fbbf24;font-weight:700;">M</span> badge</li>
+      <li>The Git icon in the sidebar updates its badge count</li>
+    </ul>
+    <div class="callout">You haven't "done" anything with Git yet — Cursor is just showing you what's different from the last saved snapshot (commit).</div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="step">
+    <div class="step-header"><div class="step-num">2</div><h3>Open Source Control to review changes</h3></div>
+    <div class="where">Where: Click the 🔀 icon in the Activity Bar (or press Ctrl+Shift+G)</div>
+    <p>This opens the <strong>Source Control panel</strong>, which replaces the file explorer. Here's what it looks like:</p>
+
+    <!-- Source Control Mockup -->
+    <div style="background:#111827;border-radius:10px;border:1px solid #334155;padding:16px;margin:16px 0;max-width:320px;">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#64748b;font-weight:700;margin-bottom:12px;">Source Control</div>
+      <div style="margin-bottom:12px;padding:10px 12px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#64748b;font-size:12px;">Message (press Enter to commit)</div>
+      <div style="margin-bottom:16px;padding:8px;background:#4f46e5;color:#fff;border-radius:8px;font-size:13px;font-weight:600;text-align:center;">Commit</div>
+
+      <div style="font-size:12px;color:#94a3b8;font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between;">
+        Changes <span style="background:#334155;padding:1px 6px;border-radius:10px;font-size:10px;">2</span>
+      </div>
+      <div style="padding:4px 8px;color:#fbbf24;font-size:13px;display:flex;align-items:center;gap:8px;">
+        <span>🐍</span> server.py <span style="margin-left:auto;font-size:11px;font-weight:700;">M</span>
+      </div>
+      <div style="padding:4px 8px;color:#34d399;font-size:13px;display:flex;align-items:center;gap:8px;">
+        <span>📄</span> requirements.txt <span style="margin-left:auto;font-size:11px;font-weight:700;">U</span>
+      </div>
+    </div>
+
+    <ul>
+      <li><strong>Changes section</strong> lists every file you've modified or created</li>
+      <li><strong>Click any file</strong> to see a <strong>diff view</strong> — a side-by-side comparison of the old version (left) and your new version (right), with additions highlighted in green and deletions in red</li>
+      <li>This is your chance to <strong>review what you've done</strong> before saving it to Git</li>
+    </ul>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="step">
+    <div class="step-header"><div class="step-num">3</div><h3>Stage your changes</h3></div>
+    <div class="where">Where: Source Control panel — hover over a file, click the + button</div>
+    <p><strong>Staging</strong> means selecting which changes you want to include in your next commit. Think of it as putting items in a box before shipping.</p>
+
+    <div style="background:#111827;border-radius:10px;border:1px solid #334155;padding:16px;margin:16px 0;max-width:320px;">
+      <div style="font-size:12px;color:#94a3b8;font-weight:600;margin-bottom:8px;">Staged Changes <span style="background:#334155;padding:1px 6px;border-radius:10px;font-size:10px;">1</span></div>
+      <div style="padding:4px 8px;color:#34d399;font-size:13px;display:flex;align-items:center;gap:8px;">
+        <span>🐍</span> server.py <span style="margin-left:auto;font-size:11px;font-weight:700;">M</span>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;font-weight:600;margin:12px 0 8px;">Changes <span style="background:#334155;padding:1px 6px;border-radius:10px;font-size:10px;">1</span></div>
+      <div style="padding:4px 8px;color:#fbbf24;font-size:13px;display:flex;align-items:center;gap:8px;">
+        <span>📄</span> requirements.txt <span style="margin-left:auto;font-size:11px;font-weight:700;">U</span>
+      </div>
+    </div>
+
+    <ul>
+      <li><strong>Hover over a file</strong> → a <strong>+ button</strong> appears → click it to <strong>stage</strong> that file</li>
+      <li>Staged files move from "Changes" to "Staged Changes" section</li>
+      <li>You can stage all files at once (click the + next to "Changes") or pick specific ones</li>
+      <li>You can <strong>unstage</strong> by clicking the <strong>−</strong> button on a staged file</li>
+    </ul>
+    <div class="callout"><strong>Why staging exists:</strong> Sometimes you've changed 5 files, but only 3 are ready. Staging lets you commit just the 3 that are ready, and keep the other 2 as work-in-progress.</div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="step">
+    <div class="step-header"><div class="step-num">4</div><h3>Write a commit message and commit</h3></div>
+    <div class="where">Where: Source Control panel — the text box at the top</div>
+    <p>A <strong>commit</strong> is a saved snapshot of your staged changes, with a short message describing what you did.</p>
+
+    <div style="background:#111827;border-radius:10px;border:1px solid #334155;padding:16px;margin:16px 0;max-width:320px;">
+      <div style="margin-bottom:12px;padding:10px 12px;background:#1e293b;border:1px solid #6366f1;border-radius:8px;color:#f8fafc;font-size:13px;">Add get_tomorrow tool</div>
+      <div style="padding:8px;background:#4f46e5;color:#fff;border-radius:8px;font-size:13px;font-weight:600;text-align:center;">✓ Commit</div>
+    </div>
+
+    <ul>
+      <li>Type a short, descriptive message: <em>"Add get_tomorrow tool"</em> — not <em>"updated stuff"</em></li>
+      <li>Click the <strong>Commit</strong> button (or press <span class="key-label">⌘ Enter</span>)</li>
+      <li>Your staged changes are now saved as a permanent snapshot in Git's history</li>
+      <li>The Source Control badge resets — those files are no longer "changed" relative to the latest commit</li>
+    </ul>
+    <div class="callout"><strong>Think of commits like save points in a video game.</strong> You can always go back to any previous commit if something breaks.</div>
+  </div>
+
+  <!-- Step 5 -->
+  <div class="step">
+    <div class="step-header"><div class="step-num">5</div><h3>Push to GitHub</h3></div>
+    <div class="where">Where: Status bar (bottom of Cursor) — click the sync icon, or use the ··· menu in Source Control</div>
+    <p><strong>Pushing</strong> uploads your local commits to GitHub so your team can see them.</p>
+
+    <div style="background:#4f46e5;border-radius:8px;padding:6px 16px;display:inline-flex;align-items:center;gap:16px;font-size:13px;color:#e0e7ff;margin:12px 0;">
+      <span>🔀 main</span>
+      <span style="font-weight:700;">↑1 ↓0</span>
+      <span>☁️ Push</span>
+    </div>
+
+    <ul>
+      <li>After committing, the status bar shows <strong>↑1</strong> — meaning you have 1 commit that hasn't been pushed yet</li>
+      <li>Click the <strong>sync/push icon</strong> in the status bar, or click <strong>··· → Push</strong> in the Source Control panel</li>
+      <li>Your commits are now on GitHub — other team members can see them</li>
+      <li>From GitHub, you'd typically open a <strong>Pull Request</strong> for code review (this part happens in the browser)</li>
+    </ul>
+    <div class="callout"><strong>Commit</strong> = save locally. <strong>Push</strong> = upload to GitHub. You can make many commits before pushing — they'll all upload at once.</div>
+  </div>
+
+</div>
+
+<!-- ============================================ -->
+<!-- SECTION 3: THE FULL FLOW SUMMARY -->
+<!-- ============================================ -->
+<div class="section-title">The Full Flow — One Picture</div>
+<div class="section-desc">Here's the journey of a code change, mapped to where it happens in Cursor.</div>
+
+<div style="max-width:960px;margin:0 auto 48px;">
+  <div style="display:flex;gap:4px;align-items:stretch;flex-wrap:wrap;">
+    <div style="flex:1;min-width:140px;background:linear-gradient(135deg,#1e1b4b,#312e81);border:1px solid #4f46e5;border-radius:10px;padding:16px;text-align:center;">
+      <div style="font-size:24px;margin-bottom:6px;">⌨️</div>
+      <div style="font-size:13px;font-weight:700;color:#a5b4fc;">Write</div>
+      <div style="font-size:11px;color:#818cf8;margin-top:4px;">Editor area</div>
+    </div>
+    <div style="display:flex;align-items:center;color:#475569;font-size:20px;">→</div>
+    <div style="flex:1;min-width:140px;background:linear-gradient(135deg,#172554,#1e3a5f);border:1px solid #2563eb;border-radius:10px;padding:16px;text-align:center;">
+      <div style="font-size:24px;margin-bottom:6px;">👀</div>
+      <div style="font-size:13px;font-weight:700;color:#93c5fd;">Review</div>
+      <div style="font-size:11px;color:#60a5fa;margin-top:4px;">Source Control panel</div>
+    </div>
+    <div style="display:flex;align-items:center;color:#475569;font-size:20px;">→</div>
+    <div style="flex:1;min-width:140px;background:linear-gradient(135deg,#0c4a6e,#155e75);border:1px solid #0891b2;border-radius:10px;padding:16px;text-align:center;">
+      <div style="font-size:24px;margin-bottom:6px;">📦</div>
+      <div style="font-size:13px;font-weight:700;color:#67e8f9;">Stage</div>
+      <div style="font-size:11px;color:#22d3ee;margin-top:4px;">+ button on files</div>
+    </div>
+    <div style="display:flex;align-items:center;color:#475569;font-size:20px;">→</div>
+    <div style="flex:1;min-width:140px;background:linear-gradient(135deg,#064e3b,#065f46);border:1px solid #059669;border-radius:10px;padding:16px;text-align:center;">
+      <div style="font-size:24px;margin-bottom:6px;">💾</div>
+      <div style="font-size:13px;font-weight:700;color:#6ee7b7;">Commit</div>
+      <div style="font-size:11px;color:#34d399;margin-top:4px;">Message + ⌘ Enter</div>
+    </div>
+    <div style="display:flex;align-items:center;color:#475569;font-size:20px;">→</div>
+    <div style="flex:1;min-width:140px;background:linear-gradient(135deg,#581c87,#6b21a8);border:1px solid #a855f7;border-radius:10px;padding:16px;text-align:center;">
+      <div style="font-size:24px;margin-bottom:6px;">☁️</div>
+      <div style="font-size:13px;font-weight:700;color:#d8b4fe;">Push</div>
+      <div style="font-size:11px;color:#a855f7;margin-top:4px;">Status bar sync</div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:12px;font-size:12px;color:#475569;">
+    ← All inside Cursor →&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ Now on GitHub →
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- SECTION 4: KEYBOARD SHORTCUTS -->
+<!-- ============================================ -->
+<div class="section-title">Handy Keyboard Shortcuts</div>
+<div class="section-desc">These work in Cursor (same as VS Code, since Cursor is built on top of it).</div>
+
+<div class="shortcut-grid">
+  <div class="shortcut-card">
+    <h4>Git Actions</h4>
+    <div class="shortcut-row"><span>Open Source Control</span> <span class="kbd">⌃ Shift G</span></div>
+    <div class="shortcut-row"><span>Commit staged files</span> <span class="kbd">⌘ Enter</span></div>
+    <div class="shortcut-row"><span>Open terminal (for git commands)</span> <span class="kbd">⌃ `</span></div>
+    <div class="shortcut-row"><span>Open Command Palette</span> <span class="kbd">⌘ Shift P</span></div>
+  </div>
+  <div class="shortcut-card">
+    <h4>Useful Git Commands (Terminal)</h4>
+    <div class="shortcut-row"><span>See status</span> <span class="kbd">git status</span></div>
+    <div class="shortcut-row"><span>See history</span> <span class="kbd">git log --oneline</span></div>
+    <div class="shortcut-row"><span>Create a branch</span> <span class="kbd">git checkout -b name</span></div>
+    <div class="shortcut-row"><span>Switch branch</span> <span class="kbd">git checkout name</span></div>
+  </div>
+</div>
+
+</body>
+</html>
